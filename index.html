@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" class="dark"> <!-- Default to dark mode -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Tracker Pro</title>
+    <!-- 1. Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Load ApexCharts -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <!-- 3. NEW: Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        // NEW: Set Inter as the default font
+                        'sans': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'dark-bg': '#0f172a',    // slate-950
+                        'dark-card': '#1e293b',  // slate-900
+                        'dark-border': '#334155', // slate-700
+                        'dark-text': '#d1d5db',  // gray-300
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        /* Timeframe Button Styles */
+        .time-btn {
+            padding-left: 0.75rem; padding-right: 0.75rem;
+            padding-top: 0.375rem; padding-bottom: 0.375rem;
+            font-size: 0.875rem; line-height: 1.25rem;
+            font-weight: 500;
+            border-radius: 0.375rem;
+            transition-property: background-color, color;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        .time-btn { color: rgb(75 85 99); }
+        .dark .time-btn { color: rgb(156 163 175); }
+        .time-btn:hover { background-color: rgb(243 244 246); }
+        .dark .time-btn:hover { background-color: #334155; }
+        .time-btn.active { background-color: rgb(219 234 254); color: rgb(29 78 216); }
+        .dark .time-btn.active { background-color: rgb(37 99 235); color: rgb(255 255 255); }
+
+        /* Suggestion Button Styles */
+        .suggestion-btn {
+            padding-left: 0.75rem; padding-right: 0.75rem;
+            padding-top: 0.25rem; padding-bottom: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 9999px;
+            transition-property: background-color, color;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        .suggestion-btn { background-color: rgb(229 231 235); color: rgb(55 65 81); }
+        .dark .suggestion-btn { background-color: #334155; color: rgb(229 231 235); }
+        .suggestion-btn:hover { background-color: rgb(209 213 219); }
+        .dark .suggestion-btn:hover { background-color: rgb(71 85 105); }
+    </style>
+</head>
+<!-- NEW: Applied the Inter font -->
+<body class="font-sans bg-white dark:bg-dark-bg text-gray-800 dark:text-dark-text min-h-screen antialiased transition-colors duration-300">
+
+    <!-- NEW: Professional Header -->
+    <header class="sticky top-0 z-50 bg-white/95 dark:bg-dark-bg/95 backdrop-blur-sm border-b border-gray-200 dark:border-dark-border">
+        <nav class="container mx-auto max-w-5xl p-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <svg class="h-8 w-8 text-blue-600 dark:text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"/><path d="M7 12l5-5 4 4 5-5"/>
+                </svg>
+                <div class="text-2xl font-bold text-gray-900 dark:text-white">
+                    Stock Tracker
+                </div>
+            </div>
+            <button id="theme-toggle" class="p-2 rounded-lg bg-gray-100 dark:bg-dark-card text-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></button>
+        </nav>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container mx-auto max-w-5xl p-6">
+
+        <!-- Hero / Search Section -->
+        <section class="bg-gray-50 dark:bg-dark-card p-8 md:p-12 rounded-2xl shadow-lg relative">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 dark:text-white mb-4 text-center">Market Data, Instantly</h1>
+            <p class="text-lg text-gray-600 dark:text-gray-400 mb-8 max-w-2xl mx-auto text-center">
+                Get real-time stock data and interactive charts. Start by searching for a company name or ticker below.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row gap-4 max-w-lg mx-auto">
+                <input type="text" id="ticker-input" placeholder="Enter Name or Ticker (e.g., Apple, NVDA)" 
+                       class="flex-grow p-4 border-2 border-gray-300 dark:border-dark-border bg-white dark:bg-dark-bg rounded-lg text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                <button id="search-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold p-4 px-8 rounded-lg text-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-dark-card flex items-center justify-center">
+                    <svg id="spinner" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span id="button-text">Search</span>
+                </button>
+            </div>
+            
+            <div id="suggestions-box" class="max-w-lg mx-auto mt-4 hidden">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span class="text-sm text-gray-500 dark:text-gray-400 mr-2">Popular:</span>
+                    <button class="suggestion-btn" data-ticker="AAPL">AAPL</button>
+                    <button class="suggestion-btn" data-ticker="MSFT">MSFT</button>
+                    <button class="suggestion-btn" data-ticker="NVDA">NVDA</button>
+                    <button class="suggestion-btn" data-ticker="TSLA">TSLA</button>
+                    <button class="suggestion-btn" data-ticker="AMZN">AMZN</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alert Area -->
+        <div id="alert-box" class="hidden mt-8 max-w-lg mx-auto p-4 rounded-lg" role="alert">
+            <p id="alert-message" class="font-medium text-center"></p>
+        </div>
+
+        <!-- Data Card (Hidden by default) -->
+        <section id="data-container" class="bg-white dark:bg-dark-card p-6 md:p-8 rounded-2xl shadow-xl mt-8 transition-all duration-500 opacity-0 -translate-y-4" style="display: none;">
+            
+            <!-- Data Card Header -->
+            <div class="flex flex-col md:flex-row justify-between md:items-start mb-8">
+                <div>
+                    <h2 id="stock-symbol" class="text-4xl font-extrabold text-gray-900 dark:text-white">---</h2>
+                    <div id="last-updated" class="text-sm text-gray-500 dark:text-gray-400 mt-2"></div>
+                </div>
+                <div class="text-left md:text-right mt-4 md:mt-0">
+                    <h1 id="current-price" class="text-5xl font-bold text-gray-900 dark:text-white">$0.00</h1>
+                    <div id="price-change" class="text-2xl font-semibold text-gray-600 dark:text-gray-400 mt-1">
+                        <span>$0.00</span> (<span>0.00%</span>)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Metrics Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <!-- NEW: Improved Data Labels -->
+                <div class="bg-gray-50 dark:bg-dark-bg p-4 rounded-lg">
+                    <div class="text-sm font-semibold uppercase text-gray-500 dark:text-gray-400 tracking-wider">Open</div>
+                    <div id="open" class="text-2xl font-bold text-gray-900 dark:text-white mt-1">---</div>
+                </div>
+                <div class="bg-gray-50 dark:bg-dark-bg p-4 rounded-lg">
+                    <div class="text-sm font-semibold uppercase text-gray-500 dark:text-gray-400 tracking-wider">High</div>
+                    <div id="high" class="text-2xl font-bold text-gray-900 dark:text-white mt-1">---</div>
+                </div>
+                <div class="bg-gray-50 dark:bg-dark-bg p-4 rounded-lg">
+                    <div class="text-sm font-semibold uppercase text-gray-500 dark:text-gray-400 tracking-wider">Low</div>
+                    <div id="low" class="text-2xl font-bold text-gray-900 dark:text-white mt-1">---</div>
+                </div>
+                <div class="bg-gray-50 dark:bg-dark-bg p-4 rounded-lg">
+                    <div class="text-sm font-semibold uppercase text-gray-500 dark:text-gray-400 tracking-wider">Volume</div>
+                    <div id="volume" class="text-2xl font-bold text-gray-900 dark:text-white mt-1">---</div>
+                </div>
+            </div>
+
+            <!-- Price Chart Section -->
+            <div>
+                <div class="flex flex-col sm:flex-row items-center justify-between mb-4">
+                    <h3 class="text-2xl font-bold text-gray-900 dark:text-white">Price Chart</h3>
+                    <!-- NEW: Refined Button Container -->
+                    <div id="timeframe-buttons" class="flex items-center bg-gray-100 dark:bg-dark-bg p-1 rounded-lg mt-4 sm:mt-0">
+                        <button class="time-btn" data-period="1d">1D</button>
+                        <button class="time-btn" data-period="5d">5D</button>
+                        <button class="time-btn active" data-period="1mo">1M</button>
+                        <button class="time-btn" data-period="6mo">6M</button>
+                        <button class="time-btn" data-period="ytd">YTD</button>
+                        <button class="time-btn" data-period="1y">1Y</button>
+                        <button class="time-btn" data-period="max">Max</button>
+                    </div>
+                </div>
+                <!-- Chart -->
+                <div id="stock-chart"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 3. All JavaScript Logic (No changes here) -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // --- Element References ---
+            const searchBtn = document.getElementById("search-btn");
+            const tickerInput = document.getElementById("ticker-input");
+            const dataContainer = document.getElementById("data-container");
+            const spinner = document.getElementById("spinner");
+            const buttonText = document.getElementById("button-text");
+            const priceChangeEl = document.getElementById("price-change");
+            const themeToggle = document.getElementById("theme-toggle");
+            const lastUpdatedEl = document.getElementById("last-updated");
+            const alertBox = document.getElementById("alert-box");
+            const alertMessage = document.getElementById("alert-message");
+            const suggestionsBox = document.getElementById("suggestions-box");
+            const suggestionButtons = document.querySelectorAll(".suggestion-btn");
+            const timeframeButtons = document.querySelectorAll(".time-btn");
+
+            const sunIcon = `<svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M12 12a5 5 0 100-10 5 5 0 000 10z"></path></svg>`;
+            const moonIcon = `<svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>`;
+
+            let apexChart;
+            let isDarkMode = false;
+            let currentTicker = null;
+            let currentPeriod = "1mo";
+
+            // --- Theme Toggling ---
+            const updateTheme = (isDark, save = false) => {
+                isDarkMode = isDark;
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    themeToggle.innerHTML = sunIcon;
+                    if (save) localStorage.setItem('theme', 'dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    themeToggle.innerHTML = moonIcon;
+                    if (save) localStorage.setItem('theme', 'light');
+                }
+                if (apexChart) {
+                    apexChart.updateOptions(getChartOptions(isDark, currentPeriod));
+                }
+            };
+            const toggleTheme = () => updateTheme(!isDarkMode, true);
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            updateTheme(savedTheme === 'dark' || (!savedTheme && prefersDark));
+            themeToggle.addEventListener('click', toggleTheme);
+
+            // --- Main Data Loading Function ---
+            const loadStockData = (ticker, period) => {
+                currentTicker = ticker;
+                currentPeriod = period;
+                
+                setLoading(true);
+                clearMessages();
+                
+                timeframeButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.period === period);
+                });
+
+                fetch(`/get_stock_data?ticker=${ticker}&period=${period}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.error) { throw new Error(data.error); }
+                        updateUI(data);
+                        updateChart(data);
+                    })
+                    .catch(err => {
+                        showMessage(err.message, "error");
+                        hideDataCard();
+                    })
+                    .finally(() => {
+                        setLoading(false);
+                    });
+            };
+
+            // --- Search Function ---
+            const searchStock = () => {
+                const query = tickerInput.value.trim();
+                if (!query) {
+                    showMessage("Please enter a company name or ticker.", "warning");
+                    return;
+                }
+                
+                setLoading(true);
+                clearMessages();
+                hideDataCard();
+
+                fetch(`/search_ticker?query=${encodeURIComponent(query)}`)
+                    .then(res => res.json())
+                    .then(searchData => {
+                        if (searchData.error) { throw new Error(searchData.error); }
+                        const foundTicker = searchData.symbol;
+                        tickerInput.value = foundTicker;
+                        loadStockData(foundTicker, "1mo");
+                    })
+                    .catch(err => {
+                        showMessage(err.message, "error");
+                        setLoading(false);
+                    });
+            };
+
+            searchBtn.addEventListener('click', searchStock);
+            tickerInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') searchStock();
+            });
+
+            // --- Timeframe Button Clicks ---
+            timeframeButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const period = button.dataset.period;
+                    if (currentTicker && !button.classList.contains('active')) {
+                        loadStockData(currentTicker, period);
+                    }
+                });
+            });
+
+            // --- Suggestion Box Logic ---
+            tickerInput.addEventListener('focus', () => suggestionsBox.classList.remove('hidden'));
+            document.addEventListener('click', (e) => {
+                if (!tickerInput.contains(e.target) && !suggestionsBox.contains(e.target) && document.activeElement !== tickerInput) {
+                    suggestionsBox.classList.add('hidden');
+                }
+            });
+            suggestionButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const ticker = button.dataset.ticker;
+                    tickerInput.value = ticker;
+                    loadStockData(ticker, "1mo");
+                    suggestionsBox.classList.add('hidden');
+                });
+            });
+
+            // --- UI Update Functions ---
+            const updateUI = (data) => {
+                dataContainer.style.display = 'block';
+                setTimeout(() => {
+                    dataContainer.classList.remove('opacity-0', '-translate-y-4');
+                }, 10);
+
+                document.getElementById("stock-symbol").innerText = data.symbol;
+                document.getElementById("current-price").innerText = `$${data.current_price.toFixed(2)}`;
+                // NEW: Use .toFixed(2) for all stats to ensure consistency
+                document.getElementById("open").innerText = `$${data.open.toFixed(2)}`;
+                document.getElementById("high").innerText = `$${data.high.toFixed(2)}`;
+                document.getElementById("low").innerText = `$${data.low.toFixed(2)}`;
+                document.getElementById("volume").innerText = data.volume.toLocaleString();
+                
+                const priceChange = data.price_change;
+                const percentChange = data.percent_change;
+                priceChangeEl.innerHTML = `
+                    <span>${priceChange >= 0 ? '+' : ''}$${priceChange.toFixed(2)}</span>
+                    (<span>${percentChange.toFixed(2)}%</span>)
+                `;
+                
+                const colorClass = priceChange > 0 ? 'text-green-500' : (priceChange < 0 ? 'text-red-500' : 'text-gray-600 dark:text-gray-400');
+                priceChangeEl.className = `text-2xl font-semibold ${colorClass} mt-1`;
+                
+                const date = new Date(data.cached_at * 1000);
+                lastUpdatedEl.innerText = `Data as of: ${date.toLocaleTimeString()}`;
+            };
+            
+            // --- ApexCharts Functions ---
+            const getChartOptions = (isDark, period) => {
+                const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
+                const textColor = isDark ? '#d1d5db' : '#374151';
+                const isIntraday = (period === '1d' || period === '5d');
+                const tooltipFormat = isIntraday ? 'MMM dd, HH:mm' : 'MMM dd, yyyy';
+
+                return {
+                    chart: { type: 'area', height: 350, foreColor: textColor,
+                        toolbar: { show: false }, zoom: { enabled: false }
+                    },
+                    dataLabels: { enabled: false },
+                    stroke: { curve: 'smooth', width: 2 },
+                    grid: { borderColor: gridColor, strokeDashArray: 4 },
+                    xaxis: {
+                        type: 'datetime', labels: { style: { colors: textColor } },
+                        axisBorder: { color: gridColor }, axisTicks: { color: gridColor },
+                    },
+                    yaxis: {
+                        labels: {
+                            style: { colors: textColor },
+                            formatter: (val) => `$${val.toFixed(2)}`
+                        }
+                    },
+                    tooltip: {
+                        x: { format: tooltipFormat },
+                        theme: isDark ? 'dark' : 'light'
+                    },
+                    fill: {
+                        type: "gradient",
+                        gradient: { shadeIntensity: 1, opacityFrom: 0.7, opacityTo: 0.1, stops: [0, 90, 100] }
+                    },
+                };
+            };
+            
+            const updateChart = (data) => {
+                const formattedData = data.dates.map((date, index) => ({
+                    x: new Date(date), 
+                    y: data.prices[index]
+                }));
+                
+                const chartColor = data.period_price_change >= 0 ? '#22c55e' : '#ef4444';
+                const period = data.period_fetched;
+
+                if (apexChart) {
+                    apexChart.updateSeries([{ data: formattedData.filter(d => d.y !== null) }]); // Filter out nulls
+                    apexChart.updateOptions({
+                        ...getChartOptions(isDarkMode, period),
+                        colors: [chartColor]
+                    });
+                } else {
+                    const options = {
+                        ...getChartOptions(isDarkMode, period),
+                        series: [{ name: data.symbol, data: formattedData.filter(d => d.y !== null) }], // Filter out nulls
+                        colors: [chartColor],
+                    };
+                    apexChart = new ApexCharts(document.getElementById("stock-chart"), options);
+                    apexChart.render();
+                }
+            };
+            
+            // --- Utility Functions ---
+            const setLoading = (isLoading) => {
+                spinner.classList.toggle('hidden', !isLoading);
+                buttonText.classList.toggle('hidden', isLoading);
+                searchBtn.disabled = isLoading;
+            };
+            const showMessage = (message, type = "error") => {
+                alertBox.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-yellow-100', 'text-yellow-700', 'dark:bg-red-900', 'dark:text-red-200', 'dark:bg-yellow-900', 'dark:text-yellow-200');
+                if (type === "error") {
+                    alertBox.classList.add('bg-red-100', 'text-red-700', 'dark:bg-red-900', 'dark:text-red-200');
+                } else if (type === "warning") {
+                    alertBox.classList.add('bg-yellow-100', 'text-yellow-700', 'dark:bg-yellow-900', 'dark:text-yellow-200');
+                }
+                alertMessage.innerText = message;
+            };
+            const clearMessages = () => {
+                alertBox.classList.add('hidden');
+                alertMessage.innerText = '';
+            };
+            const hideDataCard = () => {
+                dataContainer.classList.add('opacity-0', '-translate-y-4');
+                setTimeout(() => {
+                    dataContainer.style.display = 'none';
+                }, 500);
+            };
+        });
+    </script>
+</body>
+</html>
